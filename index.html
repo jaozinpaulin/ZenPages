@@ -1,0 +1,332 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+    <title>ZenPages — Editor Minimalista de PDF</title>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+    <script src="https://unpkg.com/pdf-lib@1.17.1/dist/pdf-lib.min.js"></script>
+
+    <link rel="stylesheet" href="css/style.css" />
+</head>
+
+<body>
+
+    <header>
+        <div class="header-inner">
+            <div class="brand-group">
+                <div class="brand-logo" id="brandHome" title="Voltar ao início">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                        stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+                        <polyline points="14 2 14 8 20 8"></polyline>
+                        <line x1="9" y1="15" x2="15" y2="15"></line>
+                    </svg>
+                    <span>ZenPages</span>
+                </div>
+                <span class="page-flag empty" id="pageCountFlag">0 páginas</span>
+            </div>
+
+            <nav class="stepper" aria-label="Etapas">
+                <button class="step-btn active" data-step="1" id="stepBtn1">1. Enviar</button>
+                <button class="step-btn" data-step="2" id="stepBtn2" disabled>2. Editar</button>
+                <button class="step-btn" data-step="3" id="stepBtn3" disabled>3. Prévia e Baixar</button>
+            </nav>
+
+            <div class="header-actions">
+                <button class="btn" id="btnMerge" title="Adicionar páginas de outro PDF">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                        stroke-linecap="round" stroke-linejoin="round">
+                        <line x1="12" y1="5" x2="12" y2="19"></line>
+                        <line x1="5" y1="12" x2="19" y2="12"></line>
+                    </svg>
+                    <span>Mesclar PDF</span>
+                </button>
+                <button class="btn" id="btnUndo" disabled title="Desfazer última ação">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                        stroke-linecap="round" stroke-linejoin="round">
+                        <polyline points="9 14 4 9 9 4"></polyline>
+                        <path d="M20 20v-7a4 4 0 0 0-4-4H4"></path>
+                    </svg>
+                    <span>Desfazer</span>
+                </button>
+                <button class="btn btn-danger" id="btnClear" disabled title="Limpar todas as páginas">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                        stroke-linecap="round" stroke-linejoin="round">
+                        <polyline points="3 6 5 6 21 6"></polyline>
+                        <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"></path>
+                        <path d="M10 11v6"></path>
+                        <path d="M14 11v6"></path>
+                    </svg>
+                    <span>Limpar</span>
+                </button>
+                <button class="btn btn-primary" id="btnGoPreview" disabled>
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                        stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
+                        <circle cx="12" cy="12" r="3"></circle>
+                    </svg>
+                    <span>Prévia</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <input type="file" id="fileInputMain" accept="application/pdf" hidden />
+    <input type="file" id="fileInputMerge" accept="application/pdf" hidden />
+
+    <main>
+        <section class="view-section active" id="viewStep1">
+            <div class="upload-wrapper">
+                <div class="dropzone" id="dropzone">
+                    <div class="dropzone-icon">
+                        <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                            stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                            <polyline points="17 8 12 3 7 8"></polyline>
+                            <line x1="12" y1="3" x2="12" y2="15"></line>
+                        </svg>
+                    </div>
+                    <h2>Arraste seu PDF aqui</h2>
+                    <p>Ou toque abaixo para selecionar um arquivo do seu dispositivo</p>
+                    <button type="button" class="btn btn-primary" id="btnSelectFile">
+                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                            stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                            <polyline points="17 8 12 3 7 8"></polyline>
+                            <line x1="12" y1="3" x2="12" y2="15"></line>
+                        </svg>
+                        <span>Escolher PDF</span>
+                    </button>
+                    <span class="dropzone-hint">Processamento 100% local no navegador • Ctrl+V suportado</span>
+                </div>
+            </div>
+        </section>
+
+        <section class="view-section" id="viewStep2">
+            <div class="editor-toolbar">
+                <div class="toolbar-group">
+                    <span class="selection-badge" id="selectionBadge">0 selecionadas</span>
+                    <button class="btn btn-sm" id="btnSelectAll">
+                        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                            stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <polyline points="9 11 12 14 22 4"></polyline>
+                            <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"></path>
+                        </svg>
+                        <span>Selecionar tudo</span>
+                    </button>
+                    <button class="btn btn-sm" id="btnDeselectAll" disabled>
+                        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                            stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <line x1="18" y1="6" x2="6" y2="18"></line>
+                            <line x1="6" y1="6" x2="18" y2="18"></line>
+                        </svg>
+                        <span>Desmarcar</span>
+                    </button>
+                    <button class="btn btn-sm" id="btnRotateSelected" disabled>
+                        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                            stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <polyline points="23 4 23 10 17 10"></polyline>
+                            <path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"></path>
+                        </svg>
+                        <span>Girar +90°</span>
+                    </button>
+                    <button class="btn btn-sm btn-danger" id="btnDeleteSelected" disabled>
+                        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                            stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <polyline points="3 6 5 6 21 6"></polyline>
+                            <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"></path>
+                        </svg>
+                        <span>Excluir</span>
+                    </button>
+                </div>
+
+                <div class="toolbar-group">
+                    <button class="btn btn-sm" id="btnAddBlank">
+                        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                            stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+                            <line x1="12" y1="11" x2="12" y2="17"></line>
+                            <line x1="9" y1="14" x2="15" y2="14"></line>
+                        </svg>
+                        <span>Página em branco</span>
+                    </button>
+                    <button class="btn btn-sm" id="btnInvertOrder">
+                        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                            stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <polyline points="17 1 21 5 17 9"></polyline>
+                            <path d="M3 11V9a4 4 0 0 1 4-4h14"></path>
+                            <polyline points="7 23 3 19 7 15"></polyline>
+                            <path d="M21 13v2a4 4 0 0 1-4 4H3"></path>
+                        </svg>
+                        <span>Inverter ordem</span>
+                    </button>
+                </div>
+            </div>
+
+            <div class="pages-grid" id="pagesGrid"></div>
+        </section>
+
+        <section class="view-section" id="viewStep3">
+            <div class="preview-bar">
+                <div class="preview-controls">
+                    <div class="input-group">
+                        <label for="outputFilename">Nome do arquivo final</label>
+                        <input type="text" id="outputFilename" class="text-input" value="documento-editado.pdf"
+                            placeholder="nome-do-arquivo.pdf" />
+                    </div>
+
+                    <label class="flag-toggle" id="lblPageNumbers">
+                        <input type="checkbox" id="chkPageNumbers" />
+                        <span class="custom-flag-box" aria-hidden="true">
+                            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round">
+                                <polyline points="20 6 9 17 4 12"></polyline>
+                            </svg>
+                        </span>
+                        <span>Numerar páginas na prévia e no PDF</span>
+                    </label>
+                </div>
+
+                <div class="preview-actions">
+                    <button class="btn" id="btnBackToEdit">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                            stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <line x1="19" y1="12" x2="5" y2="12"></line>
+                            <polyline points="12 19 5 12 12 5"></polyline>
+                        </svg>
+                        <span>Voltar</span>
+                    </button>
+                    <button class="btn btn-coffee" id="btnToggleDuplex">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                            stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <rect x="3" y="3" width="8" height="18" rx="1"></rect>
+                            <rect x="13" y="3" width="8" height="18" rx="1"></rect>
+                        </svg>
+                        <span>Frente e verso</span>
+                    </button>
+                    <button class="btn btn-primary" id="btnDownloadPdf">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                            stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                            <polyline points="7 10 12 15 17 10"></polyline>
+                            <line x1="12" y1="15" x2="12" y2="3"></line>
+                        </svg>
+                        <span>Baixar PDF</span>
+                    </button>
+                </div>
+            </div>
+
+            <div class="duplex-panel" id="duplexPanel">
+                <div class="duplex-top">
+                    <div class="duplex-options">
+                        <select id="duplexMode" class="select-input" title="Como dividir as páginas">
+                            <option value="halves">Metade / Metade (ex.: 1–15 e 16–30)</option>
+                            <option value="evenodd">Ímpares / Pares</option>
+                        </select>
+
+                        <label class="flag-toggle" id="lblReverseBack">
+                            <input type="checkbox" id="chkReverseBack" />
+                            <span class="custom-flag-box" aria-hidden="true">
+                                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                    stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round">
+                                    <polyline points="20 6 9 17 4 12"></polyline>
+                                </svg>
+                            </span>
+                            <span>Inverter ordem do verso</span>
+                        </label>
+
+                        <label class="flag-toggle checked" id="lblPadBlank">
+                            <input type="checkbox" id="chkPadBlank" checked />
+                            <span class="custom-flag-box" aria-hidden="true">
+                                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                    stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round">
+                                    <polyline points="20 6 9 17 4 12"></polyline>
+                                </svg>
+                            </span>
+                            <span>Branco extra se total ímpar</span>
+                        </label>
+                    </div>
+
+                    <div class="duplex-download-row">
+                        <button class="btn btn-sm btn-primary" id="btnDownloadFront">Baixar Frente</button>
+                        <button class="btn btn-sm btn-coffee" id="btnDownloadBack">Baixar Verso</button>
+                    </div>
+                </div>
+
+                <div class="duplex-summary" id="duplexSummary"></div>
+            </div>
+
+            <div class="preview-grid" id="previewGrid"></div>
+        </section>
+    </main>
+
+    <footer>
+        <a href="https://github.com/jaozinpaulin" target="_blank" rel="noopener noreferrer" class="github-link"
+            aria-label="GitHub de jaozinpaulin">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                <path fill-rule="evenodd" clip-rule="evenodd"
+                    d="M12 2C6.477 2 2 6.484 2 12.017c0 4.425 2.865 8.18 6.839 9.504.5.092.682-.217.682-.483 0-.237-.008-.868-.013-1.703-2.782.605-3.369-1.343-3.369-1.343-.454-1.158-1.11-1.466-1.11-1.466-.908-.62.069-.608.069-.608 1.003.07 1.53 1.032 1.53 1.032.892 1.53 2.341 1.088 2.91.832.092-.647.35-1.088.636-1.338-2.22-.253-4.555-1.113-4.555-4.951 0-1.093.39-1.988 1.029-2.688-.103-.253-.446-1.272.098-2.65 0 0 .84-.27 2.75 1.026A9.564 9.564 0 0112 6.844c.85.004 1.705.115 2.504.337 1.909-1.296 2.747-1.027 2.747-1.027.546 1.379.202 2.398.1 2.651.64.7 1.028 1.595 1.028 2.688 0 3.848-2.339 4.695-4.566 4.943.359.309.678.92.678 1.855 0 1.338-.012 2.419-.012 2.747 0 .268.18.58.688.482A10.019 10.019 0 0022 12.017C22 6.484 17.522 2 12 2z">
+                </path>
+            </svg>
+            <span>jaozinpaulin</span>
+        </a>
+    </footer>
+
+    <div class="modal-backdrop" id="brushModal">
+        <div class="modal-box">
+            <div class="modal-header">
+                <span class="modal-title" id="brushModalTitle">Pincel — Página 1</span>
+                <div class="brush-tools">
+                    <div class="color-swatches" id="colorSwatches">
+                        <button type="button" class="swatch active" data-color="#c96b6b" style="background:#c96b6b"
+                            title="Terracota"></button>
+                        <button type="button" class="swatch" data-color="#8ba888" style="background:#8ba888"
+                            title="Matcha"></button>
+                        <button type="button" class="swatch" data-color="#d4a359" style="background:#d4a359"
+                            title="Âmbar"></button>
+                        <button type="button" class="swatch" data-color="#5b8fb9" style="background:#5b8fb9"
+                            title="Azul"></button>
+                        <button type="button" class="swatch" data-color="#1c1a17"
+                            style="background:#1c1a17; border: 1px solid #444;" title="Preto"></button>
+                    </div>
+                    <div class="thickness-control">
+                        <label for="brushSize">Espessura</label>
+                        <input type="range" id="brushSize" min="2" max="24" value="5" />
+                    </div>
+                </div>
+            </div>
+
+            <div class="modal-canvas-area">
+                <div class="canvas-container">
+                    <img id="drawBaseImg" alt="Página para desenhar" />
+                    <canvas id="drawCanvas"></canvas>
+                </div>
+            </div>
+
+            <div class="modal-footer">
+                <div class="modal-footer-group">
+                    <button type="button" class="btn btn-sm" id="btnUndoStroke">Desfazer traço</button>
+                    <button type="button" class="btn btn-sm btn-danger" id="btnClearStrokes">Limpar desenho</button>
+                </div>
+                <div class="modal-footer-group">
+                    <button type="button" class="btn btn-sm" id="btnCancelBrush">Cancelar</button>
+                    <button type="button" class="btn btn-sm btn-primary" id="btnApplyBrush">Aplicar na página</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="loading-overlay" id="loadingOverlay">
+        <div class="spinner"></div>
+        <p id="loadingText" class="loading-text">Processando PDF...</p>
+    </div>
+
+    <div class="toast" id="toast"></div>
+
+    <script src="js/app.js"></script>
+</body>
+
+</html>
